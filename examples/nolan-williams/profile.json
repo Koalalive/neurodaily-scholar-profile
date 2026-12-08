@@ -152,21 +152,14 @@
       "google_news_zh": {
         "enabled": true,
         "max_results": 100,
-        "lookback_days": 2,
-        "queries": [
-          "脑科学 OR 神经科学",
-          "脑机接口",
-          "脑电 研究",
-          "脑磁图",
-          "功能磁共振",
-          "神经影像"
-        ]
+        "lookback_days": 2
       }
     },
     "windows": {
       "daily_paper_hours": 36,
       "manual_paper_hours": 240,
-      "trials_hours": 36,
+      "daily_trials_hours": 36,
+      "trials_hours": 168,
       "funding_hours": 168,
       "news_hours": 36,
       "other_lookback_days": 7

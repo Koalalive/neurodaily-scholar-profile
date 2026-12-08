@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import copy
 import json
 
+import catalog
 from field_journals import merge as merge_field_journals
 import re
 import sys
@@ -50,124 +52,12 @@ JOURNAL_FEED_HOSTS = (
     "psychiatryonline.org/action/showFeed", "thelancet.com/rssfeed",
 )
 
-DOMAINS = {
-    "forestry": {
-        "needles": ("forest", "soil", "erosion", "hydrology", "vegetation",
-                    "loess", "afforestation", "watershed", "grassland",
-                    "sediment", "land degradation", "arid", "plant"),
-        "sources": {
-            "journal": {"enabled": True, "max_results": 300, "lookback_days": 7},
-            "pubmed": {"enabled": True, "max_results": 300, "lookback_days": 7},
-            "arxiv": {"enabled": False, "max_results": 100, "lookback_days": 2},
-            "biorxiv": {"enabled": False, "max_results": 100, "lookback_days": 2},
-            "trials": {"enabled": False, "max_results": 100, "lookback_days": 2},
-            "policy": {"enabled": False, "max_results": 100, "lookback_days": 7},
-            "fda_drugs": {"enabled": False, "max_results": 50, "lookback_days": 2},
-            "fda_devices": {"enabled": False, "max_results": 50, "lookback_days": 2},
-        },
-    },
-    "neuroscience": {
-        "needles": ("neuroscience", "neural", "brain", "neuro", "cognitive",
-                    "cognition", "hippocampus", "cortex"),
-        "sources": {
-            "journal": {"enabled": True, "max_results": 300, "lookback_days": 2},
-            "pubmed": {"enabled": True, "max_results": 300, "lookback_days": 2},
-            "arxiv": {"enabled": True, "max_results": 200, "lookback_days": 2},
-            "biorxiv": {"enabled": True, "max_results": 200, "lookback_days": 2},
-            "trials": {"enabled": True, "max_results": 100, "lookback_days": 2},
-            "policy": {"enabled": True, "max_results": 100, "lookback_days": 2},
-            "fda_drugs": {"enabled": True, "max_results": 100, "lookback_days": 2},
-            "fda_devices": {"enabled": True, "max_results": 100, "lookback_days": 2},
-        },
-    },
-    "oncology": {
-        "needles": ("oncology", "cancer", "tumor", "tumour", "carcinoma",
-                    "leukemia", "lymphoma", "chemotherapy"),
-        "sources": {
-            "journal": {"enabled": True, "max_results": 300, "lookback_days": 2},
-            "pubmed": {"enabled": True, "max_results": 300, "lookback_days": 2},
-            "biorxiv": {"enabled": True, "max_results": 200, "lookback_days": 2},
-            "arxiv": {"enabled": False, "max_results": 100, "lookback_days": 2},
-            "trials": {"enabled": True, "max_results": 100, "lookback_days": 2},
-            "policy": {"enabled": True, "max_results": 100, "lookback_days": 2},
-        },
-    },
-    "psychiatry": {
-        "needles": ("psychiatry", "psychiatric", "mental", "depression",
-                    "schizophrenia", "anxiety", "addiction", "neuromodulation",
-                    "transcranial", "deep brain stimulation", "ptsd",
-                    "traumatic brain injury", "bipolar", "suicide",
-                    "obsessive-compulsive", "electroconvulsive"),
-        "sources": {
-            "journal": {"enabled": True, "max_results": 300, "lookback_days": 2},
-            "pubmed": {"enabled": True, "max_results": 300, "lookback_days": 2},
-            "biorxiv": {"enabled": True, "max_results": 200, "lookback_days": 2},
-            "arxiv": {"enabled": False, "max_results": 100, "lookback_days": 2},
-            "trials": {"enabled": True, "max_results": 100, "lookback_days": 2},
-            "policy": {"enabled": True, "max_results": 100, "lookback_days": 2},
-            "fda_drugs": {"enabled": True, "max_results": 100, "lookback_days": 2},
-            "fda_devices": {"enabled": True, "max_results": 100, "lookback_days": 2},
-        },
-    },
-    "general": {
-        "needles": (),
-        "sources": {
-            "journal": {"enabled": True, "max_results": 300, "lookback_days": 2},
-            "pubmed": {"enabled": True, "max_results": 300, "lookback_days": 2},
-            "arxiv": {"enabled": True, "max_results": 200, "lookback_days": 2},
-            "biorxiv": {"enabled": True, "max_results": 200, "lookback_days": 2},
-            "trials": {"enabled": True, "max_results": 100, "lookback_days": 2},
-            "policy": {"enabled": True, "max_results": 100, "lookback_days": 2},
-        },
-    },
-}
-
-FIELD_HINTS = (
-    (("neuroscience", "neural", "brain", "neuro", "cognitive", "cognition"),
-     {"arxiv": ["q-bio.NC"], "bio": ["neuroscience"]}),
-    (("psychiatry", "psychiatric", "mental", "depression", "schizophrenia",
-      "anxiety", "addiction"),
-     {"bio": ["psychiatry"], "mesh": ["Psychiatry"]}),
-    (("oncology", "cancer", "tumor", "tumour", "carcinoma", "leukemia"),
-     {"bio": ["cancer biology"], "mesh": ["Neoplasms"]}),
-    (("cardiology", "cardiovascular", "heart"), {"mesh": ["Cardiovascular Diseases"]}),
-    (("immunology", "immune", "inflammation"), {"mesh": ["Immunology"]}),
-    (("genetics", "genomics", "genome"), {"bio": ["genomics"]}),
-    (("machine learning", "artificial intelligence", "deep learning"),
-     {"arxiv": ["cs.LG", "cs.AI"]}),
-    (("epidemiology", "public health"), {"mesh": ["Epidemiology"]}),
-)
-
-DOMAIN_QUERIES = {
-    "forestry": 'Loess OR "soil erosion" OR "vegetation restoration" OR afforestation OR "forest hydrology" OR "soil water"',
-    "psychiatry": 'depression OR PTSD OR "transcranial magnetic stimulation" OR neuromodulation OR "deep brain stimulation"',
-}
-
-# Policy/news RSS is explicit: enabling the policy source without feeds yields
-# no policy/news section. These are official or publisher feeds, not scraped
-# private pages. Review them before importing a profile.
-DOMAIN_POLICY_FEEDS = {
-    "psychiatry": [
-        "https://www.nature.com/subjects/neuroscience.rss",
-        "https://www.nature.com/subjects/psychiatric-disorders.rss",
-        "https://www.nature.com/mp.rss",
-        "https://www.nature.com/nm.rss",
-        "https://www.nature.com/npjmentalhealth.rss",
-        "https://www.nature.com/natmentalhealth.rss",
-        "https://www.science.org/rss/news_current.xml",
-        "https://www.psychiatryonline.org/action/showFeed?type=etoc&feed=rss&jc=ajp",
-        "https://www.thelancet.com/rssfeed/lanpsy_current.xml",
-        "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml",
-    ],
-    "neuroscience": [
-        "https://www.nature.com/subjects/neuroscience.rss",
-        "https://www.nature.com/nn.rss",
-        "https://www.nature.com/npjmentalhealth.rss",
-        "https://www.nature.com/natmentalhealth.rss",
-        "https://www.science.org/rss/news_current.xml",
-    ],
-}
-
+_CATALOG = catalog.load()
+DOMAINS = _CATALOG["domains"]
+FIELD_HINTS = catalog.field_hints(_CATALOG)
+DOMAIN_QUERIES = {name: cfg["query"] for name, cfg in DOMAINS.items() if cfg.get("query")}
+DOMAIN_POLICY_FEEDS = {name: list(cfg.get("policy_feeds", []))
+                       for name, cfg in DOMAINS.items() if cfg.get("policy_feeds")}
 
 JOURNAL_RSS = {
     "Journal of Environmental Management": "https://rss.sciencedirect.com/publication/science/03014797",
@@ -231,13 +121,14 @@ def _keywords(evidence: dict, limit: int = 12) -> list[str]:
     return unique[:limit]
 
 
-def _detect_domain(evidence: dict, override: str | None = None) -> str:
+def _detect_domain(evidence: dict, override: str | None = None,
+                   domains: dict | None = None) -> str:
     if override:
         return override
     text = " ".join([_clean(item.get("name")) for item in evidence.get("top_concepts") or []] +
                     [_clean(work.get("title")) for work in evidence.get("works") or []])
     scores = {}
-    for name, config in DOMAINS.items():
+    for name, config in (domains or DOMAINS).items():
         if name == "general":
             continue
         score = 0
@@ -251,18 +142,41 @@ def _detect_domain(evidence: dict, override: str | None = None) -> str:
     return best if scores[best] > 0 else "general"
 
 
+_QUERY_RESERVED = {"AND", "OR", "NOT", "NEAR"}
+_QUERY_SPECIAL = set(' \t\r\n"\\()=')
+
+
 def _quote(term: str) -> str:
-    term = _clean(term).replace('"', "")
-    return f'"{term}"' if " " in term else term
+    """Render one search term safely for NeuroDaily's Boolean parser.
+
+    The parser treats whitespace, ``"``, ``\\``, ``(``, ``)`` and ``=`` as
+    syntax, and the bare words AND/OR/NOT/NEAR as operators. A term carrying
+    any of those must become a JSON-escaped phrase; otherwise it is emitted
+    verbatim. Returning an empty string lets callers drop blank terms.
+    """
+    term = _clean(term)
+    if not term:
+        return ""
+    upper = term.upper()
+    needs_quote = (
+        any(ch in _QUERY_SPECIAL for ch in term)
+        or upper in _QUERY_RESERVED
+        or upper.startswith("NEAR/")
+        or bool(re.fullmatch(r"#\d+", term))
+    )
+    return json.dumps(term, ensure_ascii=False) if needs_quote else term
 
 
 def _query(keywords: list[str], exclude: list[str], mode: str, name: str) -> str:
     if mode == "author":
-        query = f'AU="{_clean(name)}"'
+        query = f'AU="{_clean(name).replace(chr(34), "")}"'
     else:
-        query = " OR ".join(_quote(word) for word in keywords[:6])
+        terms = [word for word in (_quote(term) for term in keywords[:6]) if word]
+        query = " OR ".join(terms)
     if exclude:
-        query += " AND NOT (" + " OR ".join(_quote(word) for word in exclude) + ")"
+        excluded = [word for word in (_quote(term) for term in exclude) if word]
+        if excluded:
+            query += " AND NOT (" + " OR ".join(excluded) + ")"
     return query
 
 
@@ -314,7 +228,7 @@ def build(evidence: dict, name: str | None = None, profile_id: str | None = None
           journals_limit: int = 20, *, mode: str = "interests", domain: str | None = None,
           exclude: list[str] | None = None, query_override: str | None = None,
           include_field_journals: bool = True, scholars: list[str] | None = None,
-          author_mode: str = "intersect") -> dict:
+          author_mode: str = "intersect", catalog_data: dict | None = None) -> dict:
     works = evidence.get("works") or []
     if not works:
         raise ValueError("evidence contains no works; refusing to invent a profile")
@@ -324,30 +238,39 @@ def build(evidence: dict, name: str | None = None, profile_id: str | None = None
     keywords = _keywords(evidence)
     if not keywords:
         raise ValueError("could not infer keywords from evidence")
-    selected_domain = _detect_domain(evidence, domain)
+    data = catalog_data or _CATALOG
+    domains = data["domains"]
+    selected_domain = _detect_domain(evidence, domain, domains)
+    if selected_domain not in domains:
+        raise ValueError(f"unknown domain {selected_domain!r}; "
+                         f"choose from {sorted(domains)}")
+    domain_cfg = domains[selected_domain]
+    field_source = list(data.get("general_journals", [])) + list(domain_cfg.get("journals", []))
     author_journals = _journals(evidence, journals_limit)
     journals = merge_field_journals(author_journals, selected_domain,
                                     include_field=include_field_journals,
-                                    limit=journals_limit)
+                                    limit=journals_limit, field_source=field_source)
     top_journals = [row["name"] for row in journals[:12]]
     if query_override:
         query = query_override
-    elif mode == "interests" and selected_domain in DOMAIN_QUERIES:
-        query = DOMAIN_QUERIES[selected_domain]
+    elif mode == "interests" and domain_cfg.get("query"):
+        query = domain_cfg["query"]
     else:
         query = _query(keywords, exclude or [], mode, display)
     if exclude and "AND NOT (" not in query:
-        query = f"({query}) AND NOT (" + " OR ".join(_quote(word) for word in exclude) + ")"
-    sources = {name: dict(opts) for name, opts in DOMAINS[selected_domain]["sources"].items()}
+        excluded = [word for word in (_quote(term) for term in exclude) if word]
+        if excluded:
+            query = f"({query}) AND NOT (" + " OR ".join(excluded) + ")"
+    policy_feeds = list(domain_cfg.get("policy_feeds", []))
+    sources = {name: dict(opts) for name, opts in domain_cfg["sources"].items()}
     sources.setdefault("conferences", {"enabled": True, "max_results": 50, "lookback_days": 365})
     sources.setdefault("google_news_zh", {
         "enabled": True, "max_results": 100, "lookback_days": 2,
-        "queries": ["脑科学 OR 神经科学", "脑机接口", "脑电 研究", "脑磁图", "功能磁共振", "神经影像"],
     })
-    feed_kinds = {url: "paper" for url in DOMAIN_POLICY_FEEDS.get(selected_domain, [])
+    feed_kinds = {url: "paper" for url in policy_feeds
                   if any(host in url for host in JOURNAL_FEED_HOSTS)}
     feed_kinds.update({url: kind for url, kind in POLICY_FEED_KINDS.items()
-                       if url in DOMAIN_POLICY_FEEDS.get(selected_domain, [])})
+                       if url in policy_feeds})
     if feed_kinds:
         sources["policy"] = {**sources.get("policy", {}), "feed_kinds": feed_kinds}
     config = {
@@ -367,15 +290,93 @@ def build(evidence: dict, name: str | None = None, profile_id: str | None = None
         "windows": {
             "daily_paper_hours": 36,
             "manual_paper_hours": 240,
-            "trials_hours": 36,
+            "daily_trials_hours": 36,
+            "trials_hours": 168,
             "funding_hours": 168,
             "news_hours": 36,
             "other_lookback_days": 7,
         },
-        "policy_feeds": DOMAIN_POLICY_FEEDS.get(selected_domain, []),
+        "policy_feeds": policy_feeds,
         "journals": journals,
     }
     return {"format": "neurodaily.profile", "version": 1, "config": config}
+
+
+def _journal_key(name) -> str:
+    return re.sub(r"[^a-z0-9]+", "", _clean(name).casefold())
+
+
+def merge_profile(new_profile: dict, existing, *, keep_query: bool = True,
+                  extra_exclude: list[str] | None = None,
+                  journals_limit: int = 20) -> dict:
+    """Refresh a profile in place: keep human-curated choices, update inference.
+
+    Preserved from ``existing``: profile id, edited query (unless ``keep_query``
+    is false), tracked authors, search sets/rules/journal ordering, per-source
+    toggles, windows, and all existing journals (in order). Refreshed from
+    ``new_profile``: disciplines, global keywords, and any newly inferred
+    sources/journals not already present.
+    """
+    existing_cfg = (existing.get("config") if isinstance(existing, dict) and "config" in existing
+                    else existing)
+    if not isinstance(existing_cfg, dict):
+        raise ValueError("--merge requires a NeuroDaily profile object")
+    merged = copy.deepcopy(new_profile)
+    cfg = merged["config"]
+    new_cfg = new_profile["config"]
+    old_search = existing_cfg.get("search") or {}
+    new_search = new_cfg.get("search") or {}
+
+    cfg["profile"] = _clean(existing_cfg.get("profile")) or cfg["profile"]
+
+    old_journals = [dict(row) for row in existing_cfg.get("journals") or []
+                    if isinstance(row, dict) and _clean(row.get("name"))]
+    seen = {_journal_key(row["name"]) for row in old_journals}
+    journals = list(old_journals)
+    for row in new_cfg.get("journals") or []:
+        key = _journal_key(row.get("name"))
+        if key and key not in seen:
+            seen.add(key)
+            journals.append(row)
+    cfg["journals"] = journals[:journals_limit]
+
+    old_sources = {name: dict(opts) for name, opts in (existing_cfg.get("sources") or {}).items()
+                   if isinstance(opts, dict)}
+    for name, opts in (new_cfg.get("sources") or {}).items():
+        old_sources.setdefault(name, dict(opts))
+    cfg["sources"] = old_sources
+
+    cfg["windows"] = {**new_cfg.get("windows", {}), **(existing_cfg.get("windows") or {})}
+
+    feeds = []
+    for url in [*(existing_cfg.get("policy_feeds") or []), *(new_cfg.get("policy_feeds") or [])]:
+        if url and url not in feeds:
+            feeds.append(url)
+    cfg["policy_feeds"] = feeds
+
+    query = new_search.get("query", "")
+    if keep_query and old_search.get("query"):
+        query = old_search["query"]
+    if extra_exclude:
+        missing = [term for term in extra_exclude
+                   if term and term.casefold() not in _clean(query).casefold()]
+        joined = " OR ".join(word for word in (_quote(term) for term in missing) if word)
+        if joined:
+            query = f"({query}) AND NOT ({joined})" if query else joined
+    authors = list(dict.fromkeys([*(old_search.get("authors") or []),
+                                  *(new_search.get("authors") or [])]))
+    cfg["search"] = {
+        **new_search,
+        "query": query,
+        "authors": authors,
+        "author_mode": old_search.get("author_mode") or new_search.get("author_mode"),
+        "sets": old_search.get("sets") or new_search.get("sets") or {},
+        "rules": old_search.get("rules") or new_search.get("rules") or {},
+        "journal_mode": old_search.get("journal_mode") or new_search.get("journal_mode"),
+        "journals": old_search.get("journals") or new_search.get("journals") or [],
+        "sort": old_search.get("sort") or new_search.get("sort"),
+    }
+    return merged
 
 
 def main() -> int:
@@ -385,8 +386,12 @@ def main() -> int:
     parser.add_argument("--profile-id", default=None, help="NeuroDaily profile id")
     parser.add_argument("--journals-limit", type=int, default=20)
     parser.add_argument("--mode", choices=("interests", "author"), default="interests")
-    parser.add_argument("--domain", choices=tuple(DOMAINS), default=None,
-                        help="domain preset override")
+    parser.add_argument("--domain", default=None,
+                        help="domain preset override (see references/domains.json)")
+    parser.add_argument("--domains-file", default=None,
+                        help="alternate domain catalog JSON (overrides references/domains.json)")
+    parser.add_argument("--merge", default=None, metavar="PROFILE",
+                        help="refresh this existing profile, preserving curated fields")
     parser.add_argument("--exclude", action="append", default=[],
                         help="term to append as AND NOT (repeatable)")
     parser.add_argument("--query", default=None, help="explicit search query override")
@@ -399,13 +404,26 @@ def main() -> int:
     args = parser.parse_args()
     with open(args.evidence, encoding="utf-8") as stream:
         evidence = json.load(stream)
+    for warning in evidence.get("warnings") or []:
+        print(f"warning: {warning}", file=sys.stderr)
     try:
+        catalog_data = catalog.load(args.domains_file)
+        if args.domain and args.domain not in catalog_data["domains"]:
+            raise ValueError(f"unknown domain {args.domain!r}; "
+                             f"choose from {sorted(catalog_data['domains'])}")
         profile = build(evidence, args.name, args.profile_id, args.journals_limit,
                         mode=args.mode, domain=args.domain, exclude=args.exclude,
                         query_override=args.query,
                         include_field_journals=not args.no_field_journals,
-                        scholars=args.scholar, author_mode=args.author_mode)
-    except ValueError as exc:
+                        scholars=args.scholar, author_mode=args.author_mode,
+                        catalog_data=catalog_data)
+        if args.merge:
+            with open(args.merge, encoding="utf-8") as stream:
+                existing = json.load(stream)
+            profile = merge_profile(profile, existing, keep_query=args.query is None,
+                                    extra_exclude=args.exclude,
+                                    journals_limit=args.journals_limit)
+    except (ValueError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     with open(args.out, "w", encoding="utf-8") as stream:
@@ -415,7 +433,8 @@ def main() -> int:
     print(f"{config['profile']}: {len(config['disciplines'])} disciplines, "
           f"{len(config['global_keywords'])} keywords, {len(config['journals'])} journals -> {args.out}")
     print("disciplines:", ", ".join(row["name"] for row in config["disciplines"]))
-    print("domain:", _detect_domain(evidence, args.domain), "| query:", config["search"]["query"])
+    print("domain:", _detect_domain(evidence, args.domain, catalog_data["domains"]),
+          "| query:", config["search"]["query"])
     return 0
 
 

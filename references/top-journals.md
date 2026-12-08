@@ -5,7 +5,8 @@ complete map of where their field's strongest work appears. The profile builder
 therefore merges two sources:
 
 1. journals observed in the scholar's works;
-2. a curated field-leading catalog in `scripts/field_journals.py`.
+2. a curated field-leading catalog defined in
+   [`references/domains.json`](domains.json) (loaded by `scripts/catalog.py`).
 
 The catalog is an **editorial starting point**, not an official JCR or CAS
 ranking. Do not quote its order as a formal metric. Verify current scope and

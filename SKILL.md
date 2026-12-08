@@ -1,5 +1,5 @@
 ---
-version: 1.4.0
+version: 1.5.0
 name: neurodaily-scholar-profile
 description: Build a validated NeuroDaily research profile from a scholar's published work and stated interests. Use when asked to create or update a NeuroDaily configuration for a named researcher, PI, author, ORCID, PubMed author, or Google Scholar identity; collects ORCID/OpenAlex/PubMed evidence, infers disciplines, keywords, journals, and search rules, then exports one portable neurodaily.profile JSON.
 ---
@@ -103,8 +103,14 @@ python scripts/build_profile.py evidence.json \
 
 - `--mode interests` (default) builds a topic query from inferred interests.
 - `--mode author` builds an author-tracking query (`AU="Name"`).
-- `--domain` overrides auto-detection: `forestry`, `neuroscience`,
-  `oncology`, `psychiatry`, `general`.
+- `--domain` overrides auto-detection. Built-in presets: `forestry`,
+  `neuroscience`, `oncology`, `psychiatry`, `general`; any domain defined in the
+  catalog is accepted.
+- `--domains-file PATH` loads an alternate catalog instead of
+  [`references/domains.json`](references/domains.json).
+- `--merge PROFILE` refreshes an existing profile in place: disciplines and
+  keywords are re-inferred, while curated journals, edited query, per-source
+  toggles, windows, tracked authors, and policy feeds are preserved.
 - `--exclude` adds an `AND NOT (...)` cleanup clause.
 - `--query` supplies an explicit query and overrides generated queries.
 - `--no-field-journals` disables the curated field-leading catalog (author-only view).
@@ -148,6 +154,24 @@ Domain detection scores word-boundary concept hits (so `plant` does not match
 `implant`, and `neuro` does not match `neuromodulation`) and falls back to
 `general`; verify the chosen domain before import. The field catalog is an editorial starting point, **not** an official
 JCR/CAS ranking. See [`references/top-journals.md`](references/top-journals.md).
+
+## Custom domains
+
+Domains, source presets, domain queries, policy feeds, field hints, and the
+journal catalog are data, not code. To support another field, add a domain block
+to [`references/domains.json`](references/domains.json) (or point
+`--domains-file` at your own copy):
+
+```json
+"materials": {
+  "needles": ["polymer", "catalysis", "crystal"],
+  "sources": {"journal": {"enabled": true}, "pubmed": {"enabled": true}},
+  "journals": [{"name": "Advanced Materials", "url": "", "rss": "", "category": "materials"}]
+}
+```
+
+`query` and `policy_feeds` are optional per domain. General journals are shared
+by every domain.
 
 ## Case study
 
@@ -228,10 +252,13 @@ Never claim the profile is "the scholar's official interests". It is an **eviden
 ## Files
 
 - `scripts/collect_scholar.py` — ORCID/OpenAlex/PubMed evidence collector
-- `scripts/build_profile.py` — evidence → NeuroDaily profile
-- `scripts/field_journals.py` — curated field-leading journals
+- `scripts/build_profile.py` — evidence → NeuroDaily profile (`--merge` refresh)
+- `scripts/catalog.py` — loads `references/domains.json`
+- `scripts/field_journals.py` — field-journal catalog (built from the JSON)
 - `scripts/validate.py` — strict JSON/schema/config validation with field paths
 - `scripts/validate_profile.py` — legacy structural validation
+- `scripts/conformance.py` — validate against the real NeuroDaily app when importable
+- `references/domains.json` — data-driven domains, sources, queries, feeds, journals
 - `references/profile-contract.md` — NeuroDaily profile format and mapping rules
 - `references/interest-inference.md` — how to infer disciplines/keywords
 - `references/top-journals.md` — field-journal catalog and its limits

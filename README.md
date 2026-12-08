@@ -1,4 +1,4 @@
-# NeuroDaily Scholar Profile v1.4.0
+# NeuroDaily Scholar Profile v1.5.0
 
 A reusable Agent Skill that turns **one scholar, lab, or research team's**
 public publication record into a validated, portable
@@ -74,6 +74,27 @@ query. `--scholar "Nolan Williams"` adds a tracked author; use
 defaults to 20. Use repeated `--author-id` to merge split OpenAlex records after identity
 confirmation.
 
+### Custom domains
+
+Domains and journals are data in [`references/domains.json`](references/domains.json),
+so you can add a field without editing Python. Pass `--domains-file PATH` to load
+an alternate catalog.
+
+```bash
+python scripts/build_profile.py evidence.json --domain materials \
+  --domains-file my-domains.json --out materials.json
+```
+
+### Refresh an existing profile
+
+`--merge` re-infers disciplines and keywords but keeps what a human curated:
+seeded journals, an edited query, per-source toggles, windows, tracked authors,
+and policy feeds.
+
+```bash
+python scripts/build_profile.py new-evidence.json --merge existing-profile.json --out updated.json
+```
+
 ## What the profile contains
 
 - `disciplines[]` inferred from repeated concepts (max 4)
@@ -121,6 +142,15 @@ A file can be valid JSON and still be an invalid NeuroDaily config. The validato
 checks the wrapper, disciplines, search enums, source options, URL syntax, feed
 kinds, windows, journals, private fields, and JSON syntax (with line/column),
 instead of surfacing a generic "config is invalid" error.
+
+To check against the real app (authoritative schema, import/export, and query
+compiler) when NeuroDaily is installed or checked out:
+
+```bash
+NEURODAILY_PATH=/path/to/neurodaily python scripts/conformance.py neurodaily-profile.json
+```
+
+It skips with exit 0 when NeuroDaily is not importable, so it is safe in CI.
 
 ## Field-leading journals
 

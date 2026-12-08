@@ -20,6 +20,13 @@ VERSION = 1
 SEARCH_MODES = {"any", "only", "prefer"}
 SEARCH_SORTS = {"default", "latest", "relevance", "journal"}
 FEED_KINDS = {"paper", "news", "policy", "funding", "conference"}
+WINDOW_KEYS = {
+    "daily_paper_hours", "manual_paper_hours", "daily_trials_hours",
+    "trials_hours", "funding_hours", "news_hours", "other_lookback_days",
+}
+MAX_QUERY_CHARS = 1800
+MAX_AUTHORS = 25
+MAX_SEARCH_JOURNALS = 100
 PRIVATE_FIELDS = {
     "email", "smtp", "password", "api_key", "apikey", "token", "secret",
     "credential", "webhook", "webhooks", "recipient", "recipients",
@@ -112,7 +119,11 @@ def _validate_config(config: dict, errors: list[str], warnings: list[str]) -> No
         else:
             if search.get("query") is not None and not isinstance(search.get("query"), str):
                 errors.append("config.search.query must be a string")
+            elif isinstance(search.get("query"), str) and len(search["query"]) > MAX_QUERY_CHARS:
+                errors.append(f"config.search.query must be at most {MAX_QUERY_CHARS} characters")
             _list_of_strings(errors, search.get("authors"), "config.search.authors")
+            if isinstance(search.get("authors"), list) and len(search["authors"]) > MAX_AUTHORS:
+                errors.append(f"config.search.authors must contain at most {MAX_AUTHORS} names")
             if search.get("author_mode") not in (None, "intersect", "track"):
                 errors.append("config.search.author_mode must be intersect/track")
             if search.get("journal_mode") not in (None, *SEARCH_MODES):
@@ -120,6 +131,8 @@ def _validate_config(config: dict, errors: list[str], warnings: list[str]) -> No
             if search.get("sort") not in (None, *SEARCH_SORTS):
                 errors.append("config.search.sort must be default/latest/relevance/journal")
             _list_of_strings(errors, search.get("journals"), "config.search.journals")
+            if isinstance(search.get("journals"), list) and len(search["journals"]) > MAX_SEARCH_JOURNALS:
+                errors.append(f"config.search.journals must contain at most {MAX_SEARCH_JOURNALS} names")
             for key in ("sets", "rules"):
                 value = search.get(key)
                 if value is not None and not isinstance(value, dict):
@@ -168,6 +181,12 @@ def _validate_config(config: dict, errors: list[str], warnings: list[str]) -> No
                             if kind not in FEED_KINDS:
                                 errors.append(f"{path}.feed_kinds[{feed_url!r}] must be one of "
                                               f"{sorted(FEED_KINDS)}")
+                queries = options.get("queries")
+                if queries is not None and (
+                    not isinstance(queries, list)
+                    or any(not isinstance(item, str) or not item.strip() for item in queries)
+                ):
+                    errors.append(f"{path}.queries must be an array of non-empty strings")
 
     feeds = config.get("policy_feeds")
     if feeds is not None:
@@ -187,6 +206,9 @@ def _validate_config(config: dict, errors: list[str], warnings: list[str]) -> No
             errors.append("config.windows must be an object")
         else:
             for key, value in windows.items():
+                if key not in WINDOW_KEYS:
+                    warnings.append(f"config.windows.{key} is not a known window; "
+                                    "NeuroDaily will ignore it on import")
                 if not _number(value) or value < 1:
                     errors.append(f"config.windows.{key} must be a positive number")
 

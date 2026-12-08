@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 import json
 import re
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -20,10 +21,23 @@ UA = "NeuroDaily-Scholar-Profile/1.0 (+https://github.com/Koalalive/neurodaily)"
 TIMEOUT = 30
 
 
-def _get(url: str, accept: str = "application/json") -> dict:
-    request = Request(url, headers={"Accept": accept, "User-Agent": UA})
-    with urlopen(request, timeout=TIMEOUT) as response:
-        return json.loads(response.read().decode("utf-8"))
+def _get(url: str, accept: str = "application/json", attempts: int = 3) -> dict:
+    """Fetch JSON with bounded retry on transient network/server failures."""
+    last: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            request = Request(url, headers={"Accept": accept, "User-Agent": UA})
+            with urlopen(request, timeout=TIMEOUT) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except HTTPError as exc:
+            last = exc
+            if exc.code not in (429, 500, 502, 503, 504):
+                raise
+        except (URLError, TimeoutError, OSError) as exc:
+            last = exc
+        if attempt + 1 < attempts:
+            time.sleep(0.8 * (attempt + 1))
+    raise last if last is not None else RuntimeError(f"request failed: {url}")
 
 
 def _clean(value) -> str:
@@ -38,7 +52,7 @@ def _orcid(value: str | None) -> str | None:
     if not value:
         return None
     match = re.search(r"\d{4}-\d{4}-\d{4}-\d{3}[\dXx]", value)
-    return match.group(0).upper().replace("X", "X") if match else None
+    return match.group(0).upper() if match else None
 
 
 def _doi(value: str | None) -> str | None:
@@ -148,12 +162,40 @@ def _openalex_works_by_id(author_id: str, limit: int, mailto: str | None) -> lis
     return works
 
 
+def _pubmed_author_term(name: str) -> str:
+    """Turn a display name into PubMed's ``Lastname Initials`` author form.
+
+    PubMed's ``[Author]`` field expects a surname plus initials (``Williams N``),
+    not a full display name (``Nolan Williams``). Handles ``First Last``,
+    ``First Middle Last`` and ``Last, First``. Falls back to the raw name for
+    non-Latin names or inputs that already look like ``Lastname Initials``.
+    """
+    raw = _clean(name)
+    if "," in raw:
+        surname, _, rest = raw.partition(",")
+        given = [part for part in rest.split() if part]
+        initials = "".join(part[0].upper() for part in given if part[0].isalpha())
+        if _clean(surname) and initials:
+            return f"{_clean(surname)} {initials}"
+        return raw
+    parts = [part for part in raw.split() if part]
+    if len(parts) >= 2 and re.fullmatch(r"[A-Z]{1,3}", parts[-1]):
+        return raw  # already in "Lastname Initials" form
+    if len(parts) >= 2 and all(re.search(r"[A-Za-z]", part) for part in parts):
+        surname = parts[-1]
+        initials = "".join(part[0].upper() for part in parts[:-1] if part[0].isalpha())
+        if surname and initials:
+            return f"{surname} {initials}"
+    return raw
+
+
 def _pubmed_works(name: str, limit: int) -> list[dict]:
     if not name:
         return []
+    term = f"{_pubmed_author_term(name)}[Author]"
     try:
         search = _get("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?" + urlencode({
-            "db": "pubmed", "term": f"{name}[Author]", "retmode": "json",
+            "db": "pubmed", "term": term, "retmode": "json",
             "retmax": min(200, limit), "tool": "neurodaily-scholar-profile",
         }))
         ids = (search.get("esearchresult") or {}).get("idlist") or []

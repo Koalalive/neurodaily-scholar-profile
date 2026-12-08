@@ -1,0 +1,744 @@
+{
+  "version": 1,
+  "general_journals": [
+    {
+      "name": "Nature",
+      "url": "https://www.nature.com/",
+      "rss": "https://www.nature.com/nature.rss",
+      "category": "general"
+    },
+    {
+      "name": "Science",
+      "url": "https://www.science.org/",
+      "rss": "",
+      "category": "general"
+    },
+    {
+      "name": "PNAS",
+      "url": "https://www.pnas.org/",
+      "rss": "https://www.pnas.org/action/showFeed?type=etoc&feed=rss&jc=pnas",
+      "category": "general"
+    },
+    {
+      "name": "Nature Communications",
+      "url": "https://www.nature.com/ncomms",
+      "rss": "https://www.nature.com/ncomms.rss",
+      "category": "general"
+    },
+    {
+      "name": "Science Advances",
+      "url": "https://www.science.org/journal/sciadv",
+      "rss": "https://www.science.org/action/showFeed?type=etoc&feed=rss&jc=sciadv",
+      "category": "general"
+    }
+  ],
+  "field_hints": [
+    [
+      [
+        "neuroscience",
+        "neural",
+        "brain",
+        "neuro",
+        "cognitive",
+        "cognition"
+      ],
+      {
+        "arxiv": [
+          "q-bio.NC"
+        ],
+        "bio": [
+          "neuroscience"
+        ]
+      }
+    ],
+    [
+      [
+        "psychiatry",
+        "psychiatric",
+        "mental",
+        "depression",
+        "schizophrenia",
+        "anxiety",
+        "addiction"
+      ],
+      {
+        "bio": [
+          "psychiatry"
+        ],
+        "mesh": [
+          "Psychiatry"
+        ]
+      }
+    ],
+    [
+      [
+        "oncology",
+        "cancer",
+        "tumor",
+        "tumour",
+        "carcinoma",
+        "leukemia"
+      ],
+      {
+        "bio": [
+          "cancer biology"
+        ],
+        "mesh": [
+          "Neoplasms"
+        ]
+      }
+    ],
+    [
+      [
+        "cardiology",
+        "cardiovascular",
+        "heart"
+      ],
+      {
+        "mesh": [
+          "Cardiovascular Diseases"
+        ]
+      }
+    ],
+    [
+      [
+        "immunology",
+        "immune",
+        "inflammation"
+      ],
+      {
+        "mesh": [
+          "Immunology"
+        ]
+      }
+    ],
+    [
+      [
+        "genetics",
+        "genomics",
+        "genome"
+      ],
+      {
+        "bio": [
+          "genomics"
+        ]
+      }
+    ],
+    [
+      [
+        "machine learning",
+        "artificial intelligence",
+        "deep learning"
+      ],
+      {
+        "arxiv": [
+          "cs.LG",
+          "cs.AI"
+        ]
+      }
+    ],
+    [
+      [
+        "epidemiology",
+        "public health"
+      ],
+      {
+        "mesh": [
+          "Epidemiology"
+        ]
+      }
+    ]
+  ],
+  "domains": {
+    "forestry": {
+      "needles": [
+        "forest",
+        "soil",
+        "erosion",
+        "hydrology",
+        "vegetation",
+        "loess",
+        "afforestation",
+        "watershed",
+        "grassland",
+        "sediment",
+        "land degradation",
+        "arid",
+        "plant"
+      ],
+      "sources": {
+        "journal": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 7
+        },
+        "pubmed": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 7
+        },
+        "arxiv": {
+          "enabled": false,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "biorxiv": {
+          "enabled": false,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "trials": {
+          "enabled": false,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "policy": {
+          "enabled": false,
+          "max_results": 100,
+          "lookback_days": 7
+        },
+        "fda_drugs": {
+          "enabled": false,
+          "max_results": 50,
+          "lookback_days": 2
+        },
+        "fda_devices": {
+          "enabled": false,
+          "max_results": 50,
+          "lookback_days": 2
+        }
+      },
+      "journals": [
+        {
+          "name": "Current Forestry Reports",
+          "url": "https://link.springer.com/journal/40725",
+          "rss": "",
+          "category": "forestry"
+        },
+        {
+          "name": "Nature Ecology & Evolution",
+          "url": "https://www.nature.com/natecolevol",
+          "rss": "https://www.nature.com/natecolevol.rss",
+          "category": "ecology"
+        },
+        {
+          "name": "Nature Climate Change",
+          "url": "https://www.nature.com/nclimate",
+          "rss": "https://www.nature.com/nclimate.rss",
+          "category": "climate"
+        },
+        {
+          "name": "Nature Sustainability",
+          "url": "https://www.nature.com/natsustain",
+          "rss": "https://www.nature.com/natsustain.rss",
+          "category": "sustainability"
+        },
+        {
+          "name": "Nature Water",
+          "url": "https://www.nature.com/natwater",
+          "rss": "https://www.nature.com/natwater.rss",
+          "category": "water"
+        },
+        {
+          "name": "Nature Geoscience",
+          "url": "https://www.nature.com/ngeo",
+          "rss": "https://www.nature.com/ngeo.rss",
+          "category": "earth"
+        },
+        {
+          "name": "Global Change Biology",
+          "url": "https://onlinelibrary.wiley.com/journal/13652486",
+          "rss": "https://onlinelibrary.wiley.com/feed/13652486/most-recent",
+          "category": "ecology"
+        },
+        {
+          "name": "Ecology Letters",
+          "url": "https://onlinelibrary.wiley.com/journal/14610248",
+          "rss": "https://onlinelibrary.wiley.com/feed/14610248/most-recent",
+          "category": "ecology"
+        },
+        {
+          "name": "Trends in Ecology & Evolution",
+          "url": "https://www.cell.com/trends/ecology-evolution",
+          "rss": "https://www.cell.com/action/showFeed?type=etoc&feed=rss&jc=tree",
+          "category": "ecology"
+        },
+        {
+          "name": "Journal of Ecology",
+          "url": "https://besjournals.onlinelibrary.wiley.com/journal/13652745",
+          "rss": "https://besjournals.onlinelibrary.wiley.com/feed/13652745/most-recent",
+          "category": "ecology"
+        },
+        {
+          "name": "Forest Ecology and Management",
+          "url": "https://www.sciencedirect.com/journal/forest-ecology-and-management",
+          "rss": "https://rss.sciencedirect.com/publication/science/03781127",
+          "category": "forestry"
+        },
+        {
+          "name": "Agricultural and Forest Meteorology",
+          "url": "https://www.sciencedirect.com/journal/agricultural-and-forest-meteorology",
+          "rss": "https://rss.sciencedirect.com/publication/science/01681923",
+          "category": "forestry"
+        },
+        {
+          "name": "Forest Ecosystems",
+          "url": "https://www.sciencedirect.com/journal/forest-ecosystems",
+          "rss": "https://rss.sciencedirect.com/publication/science/21975620",
+          "category": "forestry"
+        },
+        {
+          "name": "Urban Forestry & Urban Greening",
+          "url": "https://www.sciencedirect.com/journal/urban-forestry-and-urban-greening",
+          "rss": "https://rss.sciencedirect.com/publication/science/16188667",
+          "category": "forestry"
+        },
+        {
+          "name": "Soil Biology and Biochemistry",
+          "url": "https://www.sciencedirect.com/journal/soil-biology-and-biochemistry",
+          "rss": "https://rss.sciencedirect.com/publication/science/00380717",
+          "category": "soil"
+        },
+        {
+          "name": "Geoderma",
+          "url": "https://www.sciencedirect.com/journal/geoderma",
+          "rss": "https://rss.sciencedirect.com/publication/science/00167061",
+          "category": "soil"
+        },
+        {
+          "name": "CATENA",
+          "url": "https://www.sciencedirect.com/journal/catena",
+          "rss": "https://rss.sciencedirect.com/publication/science/03418162",
+          "category": "soil"
+        },
+        {
+          "name": "Soil and Tillage Research",
+          "url": "https://www.sciencedirect.com/journal/soil-and-tillage-research",
+          "rss": "https://rss.sciencedirect.com/publication/science/01671987",
+          "category": "soil"
+        },
+        {
+          "name": "Plant and Soil",
+          "url": "https://link.springer.com/journal/11104",
+          "rss": "",
+          "category": "soil"
+        },
+        {
+          "name": "Applied Soil Ecology",
+          "url": "https://www.sciencedirect.com/journal/applied-soil-ecology",
+          "rss": "https://rss.sciencedirect.com/publication/science/09291393",
+          "category": "soil"
+        },
+        {
+          "name": "Water Research",
+          "url": "https://www.sciencedirect.com/journal/water-research",
+          "rss": "https://rss.sciencedirect.com/publication/science/00431354",
+          "category": "water"
+        },
+        {
+          "name": "Water Resources Research",
+          "url": "https://agupubs.onlinelibrary.wiley.com/journal/19447973",
+          "rss": "https://agupubs.onlinelibrary.wiley.com/feed/19447973/most-recent",
+          "category": "water"
+        },
+        {
+          "name": "Journal of Hydrology",
+          "url": "https://www.sciencedirect.com/journal/journal-of-hydrology",
+          "rss": "https://rss.sciencedirect.com/publication/science/00221694",
+          "category": "water"
+        },
+        {
+          "name": "Hydrology and Earth System Sciences",
+          "url": "https://hess.copernicus.org/",
+          "rss": "https://hess.copernicus.org/xml/rss2_0.xml",
+          "category": "water"
+        },
+        {
+          "name": "Agricultural Water Management",
+          "url": "https://www.sciencedirect.com/journal/agricultural-water-management",
+          "rss": "https://rss.sciencedirect.com/publication/science/03783774",
+          "category": "water"
+        },
+        {
+          "name": "Land Degradation & Development",
+          "url": "https://onlinelibrary.wiley.com/journal/1099145X",
+          "rss": "https://onlinelibrary.wiley.com/feed/1099145X/most-recent",
+          "category": "land"
+        }
+      ],
+      "query": "Loess OR \"soil erosion\" OR \"vegetation restoration\" OR afforestation OR \"forest hydrology\" OR \"soil water\""
+    },
+    "neuroscience": {
+      "needles": [
+        "neuroscience",
+        "neural",
+        "brain",
+        "neuro",
+        "cognitive",
+        "cognition",
+        "hippocampus",
+        "cortex"
+      ],
+      "sources": {
+        "journal": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 2
+        },
+        "pubmed": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 2
+        },
+        "arxiv": {
+          "enabled": true,
+          "max_results": 200,
+          "lookback_days": 2
+        },
+        "biorxiv": {
+          "enabled": true,
+          "max_results": 200,
+          "lookback_days": 2
+        },
+        "trials": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "policy": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "fda_drugs": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "fda_devices": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        }
+      },
+      "journals": [
+        {
+          "name": "Nature Neuroscience",
+          "url": "https://www.nature.com/nn",
+          "rss": "https://www.nature.com/nn.rss",
+          "category": "neuroscience"
+        },
+        {
+          "name": "Neuron",
+          "url": "https://www.cell.com/neuron",
+          "rss": "https://www.cell.com/action/showFeed?type=etoc&feed=rss&jc=neuron",
+          "category": "neuroscience"
+        },
+        {
+          "name": "Nature Reviews Neuroscience",
+          "url": "https://www.nature.com/nrn",
+          "rss": "https://www.nature.com/nrn.rss",
+          "category": "neuroscience"
+        },
+        {
+          "name": "Brain",
+          "url": "https://academic.oup.com/brain",
+          "rss": "",
+          "category": "neurology"
+        },
+        {
+          "name": "Nature Medicine",
+          "url": "https://www.nature.com/nm",
+          "rss": "https://www.nature.com/nm.rss",
+          "category": "medicine"
+        },
+        {
+          "name": "The Lancet Neurology",
+          "url": "https://www.thelancet.com/journals/laneur",
+          "rss": "",
+          "category": "neurology"
+        },
+        {
+          "name": "Journal of Neuroscience",
+          "url": "https://www.jneurosci.org/",
+          "rss": "",
+          "category": "neuroscience"
+        },
+        {
+          "name": "eLife",
+          "url": "https://elifesciences.org/",
+          "rss": "https://observer.elifesciences.org/report/latest-articles.rss",
+          "category": "life science"
+        },
+        {
+          "name": "Trends in Neurosciences",
+          "url": "https://www.cell.com/trends/neurosciences",
+          "rss": "https://www.cell.com/action/showFeed?type=etoc&feed=rss&jc=tins",
+          "category": "neuroscience"
+        }
+      ],
+      "policy_feeds": [
+        "https://www.nature.com/subjects/neuroscience.rss",
+        "https://www.nature.com/nn.rss",
+        "https://www.nature.com/npjmentalhealth.rss",
+        "https://www.nature.com/natmentalhealth.rss",
+        "https://www.science.org/rss/news_current.xml"
+      ]
+    },
+    "oncology": {
+      "needles": [
+        "oncology",
+        "cancer",
+        "tumor",
+        "tumour",
+        "carcinoma",
+        "leukemia",
+        "lymphoma",
+        "chemotherapy"
+      ],
+      "sources": {
+        "journal": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 2
+        },
+        "pubmed": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 2
+        },
+        "biorxiv": {
+          "enabled": true,
+          "max_results": 200,
+          "lookback_days": 2
+        },
+        "arxiv": {
+          "enabled": false,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "trials": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "policy": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        }
+      },
+      "journals": [
+        {
+          "name": "Nature Medicine",
+          "url": "https://www.nature.com/nm",
+          "rss": "https://www.nature.com/nm.rss",
+          "category": "medicine"
+        },
+        {
+          "name": "Cancer Cell",
+          "url": "https://www.cell.com/cancer-cell",
+          "rss": "https://www.cell.com/action/showFeed?type=etoc&feed=rss&jc=cancell",
+          "category": "oncology"
+        },
+        {
+          "name": "Nature Cancer",
+          "url": "https://www.nature.com/natcancer",
+          "rss": "https://www.nature.com/natcancer.rss",
+          "category": "oncology"
+        },
+        {
+          "name": "The Lancet Oncology",
+          "url": "https://www.thelancet.com/journals/lanonc",
+          "rss": "",
+          "category": "oncology"
+        },
+        {
+          "name": "Journal of Clinical Oncology",
+          "url": "https://ascopubs.org/journal/jco",
+          "rss": "",
+          "category": "oncology"
+        },
+        {
+          "name": "Cancer Discovery",
+          "url": "https://aacrjournals.org/cancerdiscovery",
+          "rss": "",
+          "category": "oncology"
+        },
+        {
+          "name": "Annals of Oncology",
+          "url": "https://www.annalsofoncology.org/",
+          "rss": "",
+          "category": "oncology"
+        },
+        {
+          "name": "JAMA Oncology",
+          "url": "https://jamanetwork.com/journals/jamaoncology",
+          "rss": "",
+          "category": "oncology"
+        },
+        {
+          "name": "Nature Reviews Cancer",
+          "url": "https://www.nature.com/nrc",
+          "rss": "https://www.nature.com/nrc.rss",
+          "category": "oncology"
+        }
+      ]
+    },
+    "psychiatry": {
+      "needles": [
+        "psychiatry",
+        "psychiatric",
+        "mental",
+        "depression",
+        "schizophrenia",
+        "anxiety",
+        "addiction",
+        "neuromodulation",
+        "transcranial",
+        "deep brain stimulation",
+        "ptsd",
+        "traumatic brain injury",
+        "bipolar",
+        "suicide",
+        "obsessive-compulsive",
+        "electroconvulsive"
+      ],
+      "sources": {
+        "journal": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 2
+        },
+        "pubmed": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 2
+        },
+        "biorxiv": {
+          "enabled": true,
+          "max_results": 200,
+          "lookback_days": 2
+        },
+        "arxiv": {
+          "enabled": false,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "trials": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "policy": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "fda_drugs": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "fda_devices": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        }
+      },
+      "journals": [
+        {
+          "name": "JAMA Psychiatry",
+          "url": "https://jamanetwork.com/journals/jamapsychiatry",
+          "rss": "",
+          "category": "psychiatry"
+        },
+        {
+          "name": "The Lancet Psychiatry",
+          "url": "https://www.thelancet.com/journals/lanpsy",
+          "rss": "",
+          "category": "psychiatry"
+        },
+        {
+          "name": "Molecular Psychiatry",
+          "url": "https://www.nature.com/mp",
+          "rss": "https://www.nature.com/mp.rss",
+          "category": "psychiatry"
+        },
+        {
+          "name": "Biological Psychiatry",
+          "url": "https://www.biologicalpsychiatryjournal.com/",
+          "rss": "https://rss.sciencedirect.com/publication/science/00063223",
+          "category": "psychiatry"
+        },
+        {
+          "name": "World Psychiatry",
+          "url": "https://onlinelibrary.wiley.com/journal/20515545",
+          "rss": "",
+          "category": "psychiatry"
+        },
+        {
+          "name": "American Journal of Psychiatry",
+          "url": "https://ajp.psychiatryonline.org/",
+          "rss": "",
+          "category": "psychiatry"
+        },
+        {
+          "name": "Nature Mental Health",
+          "url": "https://www.nature.com/natmentalhealth",
+          "rss": "https://www.nature.com/natmentalhealth.rss",
+          "category": "psychiatry"
+        }
+      ],
+      "query": "depression OR PTSD OR \"transcranial magnetic stimulation\" OR neuromodulation OR \"deep brain stimulation\"",
+      "policy_feeds": [
+        "https://www.nature.com/subjects/neuroscience.rss",
+        "https://www.nature.com/subjects/psychiatric-disorders.rss",
+        "https://www.nature.com/mp.rss",
+        "https://www.nature.com/nm.rss",
+        "https://www.nature.com/npjmentalhealth.rss",
+        "https://www.nature.com/natmentalhealth.rss",
+        "https://www.science.org/rss/news_current.xml",
+        "https://www.psychiatryonline.org/action/showFeed?type=etoc&feed=rss&jc=ajp",
+        "https://www.thelancet.com/rssfeed/lanpsy_current.xml",
+        "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml"
+      ]
+    },
+    "general": {
+      "needles": [],
+      "sources": {
+        "journal": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 2
+        },
+        "pubmed": {
+          "enabled": true,
+          "max_results": 300,
+          "lookback_days": 2
+        },
+        "arxiv": {
+          "enabled": true,
+          "max_results": 200,
+          "lookback_days": 2
+        },
+        "biorxiv": {
+          "enabled": true,
+          "max_results": 200,
+          "lookback_days": 2
+        },
+        "trials": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        },
+        "policy": {
+          "enabled": true,
+          "max_results": 100,
+          "lookback_days": 2
+        }
+      },
+      "journals": []
+    }
+  }
+}

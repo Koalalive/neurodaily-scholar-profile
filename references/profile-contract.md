@@ -70,13 +70,22 @@ An enabled discipline must have at least one of `keywords`, `mesh_terms`,
 Built-in names include `journal`, `pubmed`, `arxiv`, `biorxiv`, `fda_drugs`,
 `fda_devices`, `trials`, `conferences`, `google_news_zh`, `policy`. A custom source needs `type` + `url`.
 
+`google_news_zh` uses NeuroDaily's built-in Chinese query defaults. Custom
+`queries` are not portable yet: the importer drops source fields outside its
+allow-list, so keep it to `enabled`/`max_results`/`lookback_days`.
+
 ### `config.windows`
 
 ```json
 {"daily_paper_hours": 36, "manual_paper_hours": 240,
- "trials_hours": 36, "funding_hours": 36, "news_hours": 36,
- "other_lookback_days": 7}
+ "daily_trials_hours": 36, "trials_hours": 168,
+ "funding_hours": 168, "news_hours": 36, "other_lookback_days": 7}
 ```
+
+`daily_trials_hours` is the daily trial window; `trials_hours` is the manual
+trial window and also bounds the conference section. Do not collapse them into
+one key: setting only `trials_hours: 36` silently shortens manual trials and
+conferences to 36 hours. Unknown window keys are ignored on import.
 
 ### `config.journals[]`
 

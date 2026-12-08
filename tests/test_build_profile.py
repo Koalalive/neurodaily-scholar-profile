@@ -6,7 +6,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from build_profile import build  # noqa: E402
+from build_profile import build, _quote  # noqa: E402
 from validate_profile import validate  # noqa: E402
 
 
@@ -77,6 +77,31 @@ class BuildProfileTests(unittest.TestCase):
         self.assertFalse(any("private" in error for error in errors))
         self.assertNotIn("email", profile["config"])
         self.assertNotIn("api_key", profile["config"])
+
+    def test_google_news_does_not_embed_nonportable_queries(self):
+        sources = build(evidence(), "Example Scholar")["config"]["sources"]
+        self.assertNotIn("queries", sources["google_news_zh"])
+
+    def test_windows_keep_daily_and_manual_trials_distinct(self):
+        windows = build(evidence(), "Example Scholar")["config"]["windows"]
+        self.assertEqual(windows["daily_trials_hours"], 36)
+        self.assertEqual(windows["trials_hours"], 168)
+        self.assertEqual(windows["funding_hours"], 168)
+        self.assertEqual(windows["news_hours"], 36)
+
+    def test_quote_escapes_boolean_and_special_terms(self):
+        self.assertEqual(_quote("depression"), "depression")
+        self.assertEqual(_quote("deep brain stimulation"), '"deep brain stimulation"')
+        self.assertEqual(_quote("NOT"), '"NOT"')
+        self.assertEqual(_quote("NEAR/5"), '"NEAR/5"')
+        self.assertEqual(_quote("PD-1/PD-L1 blockade"), '"PD-1/PD-L1 blockade"')
+        self.assertEqual(_quote("#1"), '"#1"')
+        self.assertEqual(_quote('say "hi"'), '"say \\"hi\\""')
+        self.assertEqual(_quote("   "), "")
+
+    def test_author_query_strips_quotes(self):
+        profile = build(evidence(), 'Ann "B" Doe', mode="author")
+        self.assertEqual(profile["config"]["search"]["query"], 'AU="Ann B Doe"')
 
 
 if __name__ == "__main__":

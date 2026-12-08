@@ -68,6 +68,34 @@ class ValidateConfigTests(unittest.TestCase):
         errors, _ = validate_document(document)
         self.assertTrue(any("config.disciplines" in error for error in errors))
 
+    def test_unknown_window_key_is_a_warning(self):
+        document = valid_document()
+        document["config"]["windows"]["daily_trials_hours"] = 36
+        document["config"]["windows"]["bogus_hours"] = 1
+        errors, warnings = validate_document(document)
+        self.assertEqual(errors, [])
+        self.assertTrue(any("bogus_hours" in warning for warning in warnings))
+
+    def test_google_news_queries_must_be_strings(self):
+        document = valid_document()
+        document["config"]["sources"]["google_news_zh"] = {
+            "enabled": True, "queries": ["脑科学 OR 神经科学", 3],
+        }
+        errors, _ = validate_document(document)
+        self.assertTrue(any("queries" in error for error in errors))
+
+    def test_query_length_is_bounded(self):
+        document = valid_document()
+        document["config"]["search"]["query"] = "x" * 1801
+        errors, _ = validate_document(document)
+        self.assertTrue(any("1800" in error for error in errors))
+
+    def test_too_many_authors_is_an_error(self):
+        document = valid_document()
+        document["config"]["search"]["authors"] = [f"Author {i}" for i in range(26)]
+        errors, _ = validate_document(document)
+        self.assertTrue(any("at most 25" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
