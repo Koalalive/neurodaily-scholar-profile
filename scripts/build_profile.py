@@ -6,11 +6,15 @@ import argparse
 from collections import Counter
 import copy
 import json
+from pathlib import Path
 
 import catalog
 from field_journals import merge as merge_field_journals
 import re
 import sys
+
+from profile_draft import ScholarDraft, complete_sources, draft_journals, validate_profile_output
+from validate import ProfileError, load
 
 GENERIC = {
     "medicine", "biology", "internal medicine", "science", "research",
@@ -171,12 +175,12 @@ def _query(keywords: list[str], exclude: list[str], mode: str, name: str) -> str
     if mode == "author":
         query = f'AU="{_clean(name).replace(chr(34), "")}"'
     else:
-        terms = [word for word in (_quote(term) for term in keywords[:6]) if word]
+        terms = [word for word in (_quote(term) for term in keywords) if word]
         query = " OR ".join(terms)
     if exclude:
         excluded = [word for word in (_quote(term) for term in exclude) if word]
         if excluded:
-            query += " AND NOT (" + " OR ".join(excluded) + ")"
+            query = f"({query}) AND NOT (" + " OR ".join(excluded) + ")"
     return query
 
 
@@ -228,14 +232,15 @@ def build(evidence: dict, name: str | None = None, profile_id: str | None = None
           journals_limit: int = 20, *, mode: str = "interests", domain: str | None = None,
           exclude: list[str] | None = None, query_override: str | None = None,
           include_field_journals: bool = True, scholars: list[str] | None = None,
-          author_mode: str = "intersect", catalog_data: dict | None = None) -> dict:
+          author_mode: str = "intersect", catalog_data: dict | None = None,
+          interests: list[str] | None = None) -> dict:
     works = evidence.get("works") or []
     if not works:
         raise ValueError("evidence contains no works; refusing to invent a profile")
     scholar = evidence.get("scholar") or {}
     display = _clean(name or scholar.get("name") or profile_id or "Scholar")
     pid = profile_id or _slug(display)
-    keywords = _keywords(evidence)
+    keywords = list(dict.fromkeys(interests)) if interests is not None else _keywords(evidence)
     if not keywords:
         raise ValueError("could not infer keywords from evidence")
     data = catalog_data or _CATALOG
@@ -253,10 +258,10 @@ def build(evidence: dict, name: str | None = None, profile_id: str | None = None
     top_journals = [row["name"] for row in journals[:12]]
     if query_override:
         query = query_override
-    elif mode == "interests" and domain_cfg.get("query"):
+    elif mode == "interests" and interests is None and domain_cfg.get("query"):
         query = domain_cfg["query"]
     else:
-        query = _query(keywords, exclude or [], mode, display)
+        query = _query(keywords[:6] if interests is None else keywords, exclude or [], mode, display)
     if exclude and "AND NOT (" not in query:
         excluded = [word for word in (_quote(term) for term in exclude) if word]
         if excluded:
@@ -282,7 +287,7 @@ def build(evidence: dict, name: str | None = None, profile_id: str | None = None
             "authors": list(dict.fromkeys(scholars or [])),
             "author_mode": "track" if author_mode == "track" else "intersect",
             "sets": {},
-            "journal_mode": "prefer",
+            "journal_mode": "prefer" if top_journals else "any",
             "journals": top_journals,
             "sort": "relevance" if mode == "interests" else "latest",
         },
@@ -379,6 +384,33 @@ def merge_profile(new_profile: dict, existing, *, keep_query: bool = True,
     return merged
 
 
+def apply_draft(profile: dict, draft: dict) -> None:
+    config = profile["config"]
+    search = config["search"]
+    if "profile_id" in draft:
+        config["profile"] = draft["profile_id"]
+    if "disciplines" in draft:
+        config["disciplines"] = draft["disciplines"]
+    if "scholars" in draft:
+        search["authors"] = list(dict.fromkeys(draft["scholars"]))
+    for key in ("author_mode", "journal_mode", "sets", "rules"):
+        if key in draft:
+            search[key] = draft[key]
+    if "journals" in draft:
+        config["journals"] = draft_journals(draft["journals"])
+        search["journals"] = [row["name"] for row in config["journals"]]
+        if not search["journals"] and "journal_mode" not in draft:
+            search["journal_mode"] = "any"
+    if "policy_feeds" in draft:
+        config["policy_feeds"] = draft["policy_feeds"]
+    config["windows"].update(draft.get("windows", {}))
+    sources = config["sources"]
+    for name, options in draft.get("sources", {}).items():
+        sources[name] = {**sources.get(name, {}), **options}
+    if draft:
+        config["sources"] = complete_sources(sources)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", help="JSON from collect_scholar.py")
@@ -400,40 +432,47 @@ def main() -> int:
     parser.add_argument("--scholar", action="append", default=[],
                         help="track a named scholar (repeatable)")
     parser.add_argument("--author-mode", choices=("track", "intersect"), default="intersect")
+    parser.add_argument("--draft", metavar="JSON", help="reviewed interview choices")
     parser.add_argument("--out", default="neurodaily-profile.json")
     args = parser.parse_args()
-    with open(args.evidence, encoding="utf-8") as stream:
-        evidence = json.load(stream)
-    for warning in evidence.get("warnings") or []:
-        print(f"warning: {warning}", file=sys.stderr)
     try:
+        evidence = load(args.evidence)
+        if not isinstance(evidence, dict):
+            raise ValueError("evidence must be a JSON object")
+        for warning in evidence.get("warnings") or []:
+            print(f"warning: {warning}", file=sys.stderr)
+        draft = (ScholarDraft.model_validate(load(args.draft)).model_dump(
+            exclude_none=True, exclude_unset=True
+        ) if args.draft else {})
         catalog_data = catalog.load(args.domains_file)
-        if args.domain and args.domain not in catalog_data["domains"]:
-            raise ValueError(f"unknown domain {args.domain!r}; "
-                             f"choose from {sorted(catalog_data['domains'])}")
-        profile = build(evidence, args.name, args.profile_id, args.journals_limit,
-                        mode=args.mode, domain=args.domain, exclude=args.exclude,
-                        query_override=args.query,
+        domain = draft.get("domain", args.domain)
+        mode = draft.get("mode", args.mode)
+        query = draft.get("query", args.query)
+        exclude = draft.get("exclude", args.exclude)
+        profile = build(evidence, draft.get("name", args.name),
+                        draft.get("profile_id", args.profile_id), args.journals_limit,
+                        mode=mode, domain=domain, exclude=exclude,
+                        query_override=query, interests=draft.get("interests"),
                         include_field_journals=not args.no_field_journals,
-                        scholars=args.scholar, author_mode=args.author_mode,
+                        scholars=draft.get("scholars", args.scholar),
+                        author_mode=draft.get("author_mode", args.author_mode),
                         catalog_data=catalog_data)
         if args.merge:
-            with open(args.merge, encoding="utf-8") as stream:
-                existing = json.load(stream)
-            profile = merge_profile(profile, existing, keep_query=args.query is None,
-                                    extra_exclude=args.exclude,
-                                    journals_limit=args.journals_limit)
-    except (ValueError, OSError) as exc:
+            rebuild_search = query is not None or "interests" in draft or "mode" in draft
+            profile = merge_profile(profile, load(args.merge), keep_query=not rebuild_search,
+                                    extra_exclude=exclude, journals_limit=args.journals_limit)
+        apply_draft(profile, draft)
+        validate_profile_output(profile)
+        Path(args.out).write_text(json.dumps(profile, ensure_ascii=False, indent=2) + "\n",
+                                  encoding="utf-8")
+    except (ValueError, OSError, ProfileError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    with open(args.out, "w", encoding="utf-8") as stream:
-        json.dump(profile, stream, ensure_ascii=False, indent=2)
-        stream.write("\n")
     config = profile["config"]
     print(f"{config['profile']}: {len(config['disciplines'])} disciplines, "
           f"{len(config['global_keywords'])} keywords, {len(config['journals'])} journals -> {args.out}")
     print("disciplines:", ", ".join(row["name"] for row in config["disciplines"]))
-    print("domain:", _detect_domain(evidence, args.domain, catalog_data["domains"]),
+    print("domain:", _detect_domain(evidence, domain, catalog_data["domains"]),
           "| query:", config["search"]["query"])
     return 0
 

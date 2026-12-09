@@ -70,9 +70,8 @@ An enabled discipline must have at least one of `keywords`, `mesh_terms`,
 Built-in names include `journal`, `pubmed`, `arxiv`, `biorxiv`, `fda_drugs`,
 `fda_devices`, `trials`, `conferences`, `google_news_zh`, `policy`. A custom source needs `type` + `url`.
 
-`google_news_zh` uses NeuroDaily's built-in Chinese query defaults. Custom
-`queries` are not portable yet: the importer drops source fields outside its
-allow-list, so keep it to `enabled`/`max_results`/`lookback_days`.
+`google_news_zh` uses NeuroDaily's built-in Chinese query defaults. Use the portable
+`query` string to override those defaults. The importer drops the `queries` array.
 
 ### `config.windows`
 

@@ -1,12 +1,13 @@
 ---
-version: 1.5.0
 name: neurodaily-scholar-profile
-description: Build a validated NeuroDaily research profile from a scholar's published work and stated interests. Use when asked to create or update a NeuroDaily configuration for a named researcher, PI, author, ORCID, PubMed author, or Google Scholar identity; collects ORCID/OpenAlex/PubMed evidence, infers disciplines, keywords, journals, and search rules, then exports one portable neurodaily.profile JSON.
+description: Work with a user over multiple turns to design a NeuroDaily retrieval profile for a scholar, lab or team in any field. Verify identity and publication evidence, refine interests and coverage with the user, and export one validated portable neurodaily.profile JSON.
+metadata:
+  version: 1.6.0
 ---
 
 # NeuroDaily Scholar Profile
 
-Create a portable NeuroDaily profile from a scholar's **published record**, not from guesswork.
+Create a portable NeuroDaily profile from a scholar's published record and the user's reviewed retrieval preferences.
 
 ## Scope: one scholar, lab, or research team
 
@@ -66,6 +67,8 @@ affiliation and coauthors; record every source URL and identifier.
 
 ## Workflow
 
+Use one focused question per turn. Keep `evidence.json` for attributed public records and `scholar-draft.json` for the user's evolving retrieval choices. Reuse both files when the user revises a choice.
+
 ### 1. Collect public evidence
 
 ```bash
@@ -78,7 +81,10 @@ python scripts/collect_scholar.py \
   --out evidence.json
 ```
 
-The script queries ORCID public API, OpenAlex, and falls back to PubMed. Repeat
+The script queries ORCID public API, OpenAlex, and falls back to PubMed. If the collector misses field-specific publications,
+verify public bibliographies, institutional records or repositories and add
+attributed works using [the evidence example](examples/scholar-evidence.example.json).
+Repeat
 `--author-id` to merge split OpenAlex records **only after confirming they are the
 same person**. It writes works, journals, concepts, and source URLs. Never invent a
 publication.
@@ -89,7 +95,61 @@ Review the evidence:
 - top concepts/keywords
 - any `warnings` or ambiguous author candidates
 
-### 2. Generate the profile
+### 2. Review interests and sources with the user
+
+Show the disambiguated identity, several evidence-backed themes and unresolved
+gaps. Ask whether to follow the scholar's own publications, work on their
+research themes, or both. Ask which inferred interests should count in the
+search and which topics or publications are outside scope. Keep confirmed
+interests separate from the underlying evidence.
+
+Review [the source coverage guide](references/source-coverage.md), including
+interdisciplinary databases, specialized repositories, regional sources and
+verified RSS or JSON endpoints. The scholar's discipline can be any field.
+Use domain presets as suggestions and let the user select actual sources,
+journals, controlled vocabulary and windows.
+
+Install the Pydantic dependency once with `python -m pip install -r requirements.txt`.
+Store reviewed choices in `scholar-draft.json`, for example:
+
+```json
+{
+  "domain": "general",
+  "mode": "interests",
+  "interests": ["housing affordability", "urban planning"],
+  "journal_mode": "prefer",
+  "sources": {
+    "openalex": {"enabled": true, "max_results": 0, "lookback_days": 14},
+    "pubmed": {"enabled": false},
+    "arxiv": {"enabled": false},
+    "biorxiv": {"enabled": false},
+    "google_news_zh": {"enabled": true, "query": "住房可负担性 OR 城市规划"}
+  },
+  "windows": {"daily_paper_hours": 72, "manual_paper_hours": 336}
+}
+```
+
+Record the outcome for each source, even though the example shows a subset.
+Use `scholars` and `author_mode` to add author coverage to an interest search
+or restrict it to those authors. Other editable fields include `name`,
+`profile_id`, `exclude`, `query`, `sets`, `rules` (news/policy/trial),
+`journals`, `policy_feeds` and `disciplines`. A `disciplines` override is
+a complete list and can carry verified MeSH terms, arXiv categories and
+bioRxiv/medRxiv categories. Include `keywords` where applicable.
+
+### 3. Build a preview and iterate
+
+Run the builder with `--draft`; it validates the conversation choices with
+Pydantic. Show the search, enabled and disabled sources, journal handling,
+windows and gaps. Update the draft and regenerate until the user is ready
+to export.
+
+```bash
+python scripts/build_profile.py evidence.json --draft scholar-draft.json --out preview.json
+```
+
+The existing command-line options also work for scripted builds:
+
 
 ```bash
 python scripts/build_profile.py evidence.json \
@@ -194,11 +254,12 @@ field. No SMTP/API keys or recipient addresses are included.
 
 Do not hand-edit in invented journals or metrics. If the evidence is thin, say so and keep fewer disciplines.
 
-### 3. Validate
+### 4. Validate and export
 
-Use the strict config validator, not a bare JSON parser:
+Rebuild to the final path and run the profile validator.
 
 ```bash
+python scripts/build_profile.py evidence.json --draft scholar-draft.json --out neurodaily-profile.json
 python scripts/validate.py neurodaily-profile.json
 ```
 
@@ -213,12 +274,12 @@ If NeuroDaily is installed, also run:
 
 ```bash
 neurodaily profile validate neurodaily-profile.json
-neurodaily profile doctor neurodaily-profile.json
+neurodaily profile import neurodaily-profile.json --name scholar-slug --dry-run
 ```
 
 Fix every error before presenting the profile.
 
-### 4. Present for human review
+### 5. Deliver the reviewed file
 
 Show:
 
@@ -244,7 +305,7 @@ Never claim the profile is "the scholar's official interests". It is an **eviden
 - Prefer fewer, stronger interests over a long noisy list.
 - If ORCID/OpenAlex disagree, keep both and flag the conflict.
 - Merge multiple OpenAlex IDs only after an explicit identity check.
-- Run the actual NeuroDaily `profile validate` and `profile doctor` when available.
+- Run NeuroDaily `profile validate` when available. Import only if the user requests it.
 - A profile with no evidence must fail validation rather than silently producing generic keywords.
 - Do not present the field-journal catalog as a formal JCR/CAS ranking.
 - Always keep the scholar's own journals in the profile when slots allow.
@@ -252,6 +313,7 @@ Never claim the profile is "the scholar's official interests". It is an **eviden
 ## Files
 
 - `scripts/collect_scholar.py` — ORCID/OpenAlex/PubMed evidence collector
+- `scripts/profile_draft.py` — Pydantic model for the conversation draft
 - `scripts/build_profile.py` — evidence → NeuroDaily profile (`--merge` refresh)
 - `scripts/catalog.py` — loads `references/domains.json`
 - `scripts/field_journals.py` — field-journal catalog (built from the JSON)

@@ -1,4 +1,4 @@
-# NeuroDaily Scholar Profile v1.5.0
+# NeuroDaily Scholar Profile v1.6.0
 
 A reusable Agent Skill that turns **one scholar, lab, or research team's**
 public publication record into a validated, portable
@@ -23,18 +23,25 @@ git clone https://github.com/Koalalive/neurodaily-scholar-profile.git \
 
 Or install with a skills CLI if your environment supports GitHub skill sources.
 
-The skill is defined by [`SKILL.md`](SKILL.md); scripts are dependency-free
-Python 3.10+. Start with the [source discovery playbook](references/source-discovery.md)
+The skill is defined by [`SKILL.md`](SKILL.md). It uses Python 3.10+ and Pydantic v2 for editable interview drafts. Start with the [source discovery playbook](references/source-discovery.md)
 for ORCID, OpenAlex, Crossref, PubMed, preprints, trials, grants, patents and
 data/software sources.
 
 ## Use
 
+Install the skill's Python dependency from the checkout:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+The agent reviews a draft with you across multiple turns and saves one validated NeuroDaily JSON after your revisions. See the [source coverage guide](references/source-coverage.md) for the full list of editable sources.
+
 Ask the agent:
 
 > Create a NeuroDaily profile for Jane Doe, ORCID 0000-0002-1825-0097.
 
-The skill runs:
+The skill first collects evidence. After you review the interests and source coverage, it saves your choices to `scholar-draft.json` and runs the builder.
 
 ```bash
 python scripts/collect_scholar.py \
@@ -43,10 +50,7 @@ python scripts/collect_scholar.py \
   --out evidence.json
 
 python scripts/build_profile.py evidence.json \
-  --name "Jane Doe" \
-  --domain forestry \
-  --mode interests \
-  --exclude pediatric --exclude anticancer \
+  --draft scholar-draft.json \
   --out neurodaily-profile.json
 
 python scripts/validate.py neurodaily-profile.json

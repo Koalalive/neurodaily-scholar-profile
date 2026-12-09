@@ -33,7 +33,7 @@ PRIVATE_FIELDS = {
 }
 SECRET_QUERY_KEYS = {
     "key", "apikey", "token", "accesstoken", "authtoken", "secret",
-    "password", "signature", "sig", "credential", "jwt",
+    "password", "signature", "sig", "credential", "jwt", "auth",
 }
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
@@ -49,11 +49,17 @@ def _clean(value) -> str:
 def _url_problem(value) -> str:
     if not isinstance(value, str) or not value.strip():
         return "must be a non-empty URL string"
-    parts = urlsplit(value)
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return "must be a well-formed HTTP(S) URL"
+    if parts.username is not None or parts.password is not None:
+        return "URL must not contain credentials"
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         return "must be http(s) with a host"
     for key, _ in parse_qsl(parts.query, keep_blank_values=True):
-        if re.sub(r"[^a-z]", "", key.casefold()) in SECRET_QUERY_KEYS:
+        if (re.sub(r"[^a-z]", "", key.casefold()) in SECRET_QUERY_KEYS
+                or key.casefold().startswith(("x-amz-", "x-goog-"))):
             return f"URL query contains secret-like parameter {key!r}"
     return ""
 
@@ -155,17 +161,12 @@ def _validate_config(config: dict, errors: list[str], warnings: list[str]) -> No
                     continue
                 if "enabled" in options and not isinstance(options["enabled"], bool):
                     errors.append(f"{path}.enabled must be boolean")
-                for key in ("max_results", "lookback_days"):
-                    if key in options and (not isinstance(options[key], int) or isinstance(options[key], bool)
-                                           or options[key] < 1):
-                        errors.append(f"{path}.{key} must be a positive integer")
-                if options.get("type") in {"rss", "json_api", "json"}:
+                for key, low, high in (("max_results", 0, 1_000_000), ("lookback_days", 1, 365)):
+                    if key in options and (type(options[key]) is not int or not low <= options[key] <= high):
+                        errors.append(f"{path}.{key} must be an integer from {low} to {high}")
+                if options.get("type") in ("rss", "json_api", "json"):
                     if not options.get("url"):
                         errors.append(f"{path}.url is required for type={options['type']}")
-                    else:
-                        problem = _url_problem(options["url"])
-                        if problem:
-                            errors.append(f"{path}.url: {problem}")
                 if "url" in options and options["url"] is not None:
                     problem = _url_problem(options["url"])
                     if problem:
@@ -178,7 +179,7 @@ def _validate_config(config: dict, errors: list[str], warnings: list[str]) -> No
                         for feed_url, kind in feed_kinds.items():
                             if _url_problem(feed_url):
                                 errors.append(f"{path}.feed_kinds key {feed_url!r}: {_url_problem(feed_url)}")
-                            if kind not in FEED_KINDS:
+                            if kind not in tuple(FEED_KINDS):
                                 errors.append(f"{path}.feed_kinds[{feed_url!r}] must be one of "
                                               f"{sorted(FEED_KINDS)}")
                 queries = options.get("queries")
