@@ -44,6 +44,6 @@ If OpenAlex returns multiple plausible authors:
 ## Quality gates
 
 - Profile has works, at least one discipline, and keywords.
-- Every journal name appears in the evidence.
+- Distinguish journals found in the evidence from suggested or user-selected venues.
 - No secret fields.
-- Validation and, when available, `neurodaily profile doctor` pass.
+- Run the portable validator and, when available, NeuroDaily's `profile validate`.

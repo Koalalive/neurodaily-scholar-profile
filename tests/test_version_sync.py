@@ -11,7 +11,7 @@ class VersionSyncTests(unittest.TestCase):
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
 
         skill = (ROOT / "SKILL.md").read_text(encoding="utf-8")
-        match = re.search(r"^version:\s*(\S+)\s*$", skill, re.MULTILINE)
+        match = re.search(r"^metadata:\n  version:[ \t]*(\S+)[ \t]*$", skill, re.MULTILINE)
         self.assertIsNotNone(match, "SKILL.md frontmatter has no version")
         self.assertEqual(match.group(1), version)
 
